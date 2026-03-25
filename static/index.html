@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>LiteUI - SQLite Notebook</title>
+
+    <!-- CodeMirror -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/addon/hint/show-hint.min.css">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+
+    <!-- App CSS -->
+    <link rel="stylesheet" href="/css/app.css">
+
+    <style>
+        /* Loading spinner - from franchise */
+        .loader, .loader:before, .loader:after {
+            border-radius: 50%;
+            width: 2.5em;
+            height: 2.5em;
+            animation-fill-mode: both;
+            animation: load7 1.8s infinite ease-in-out;
+        }
+        .loader {
+            color: #6c93c5;
+            font-size: 10px;
+            margin: 80px auto;
+            position: relative;
+            text-indent: -9999em;
+            transform: translateZ(0);
+            animation-delay: -0.16s;
+        }
+        .loader:before, .loader:after {
+            content: '';
+            position: absolute;
+            top: 0;
+        }
+        .loader:before {
+            left: -3.5em;
+            animation-delay: -0.32s;
+        }
+        .loader:after {
+            left: 3.5em;
+        }
+        @keyframes load7 {
+            0%, 80%, 100% { box-shadow: 0 2.5em 0 -1.3em; }
+            40% { box-shadow: 0 2.5em 0 0; }
+        }
+    </style>
+</head>
+<body ondragover="return false">
+    <div class="loader" id="loader">Loading...</div>
+
+    <div id="app" style="display:none">
+        <div class="first-page">
+            <!-- Header -->
+            <div class="header-wrap">
+                <div class="header">
+                    <a href="/"><h1>LiteUI</h1></a>
+                    <span class="slogan">a lightweight SQLite notebook</span>
+                    <span class="header-actions">
+                        <a href="https://github.com/qiangli/liteui" target="_blank" class="github-link">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                                <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/>
+                            </svg>
+                            GitHub
+                        </a>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Configure / Connect Panel -->
+            <div class="configure-wrap">
+                <div class="configure" id="configure-panel">
+                    <div id="connect-form">
+                        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NjAgMTAwIj48dGV4dCB4PSIxMCIgeT0iNzAiIGZvbnQtc2l6ZT0iNjAiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmaWxsPSIjMDA0NEFBIj5TUUxpdGU8L3RleHQ+PC9zdmc+" style="height: 40px;" alt="SQLite">
+                        <p>
+                            Click the button below to browse for <b>CSV</b>, <b>JSON</b>,
+                            <b>SQLite</b>, or <b>SQL</b> files on your computer,
+                            or start with an empty in-memory database.
+                        </p>
+                        <div class="connect-buttons">
+                            <div class="open-thumb" id="btn-browse">
+                                <i class="fa fa-3x fa-folder-open" aria-hidden="true"></i>
+                                <div style="display: inline-block; width: 70px; margin-left: 10px;">
+                                    Browse Data File
+                                </div>
+                            </div>
+                            <div class="open-thumb open-thumb-secondary" id="btn-blank">
+                                <i class="fa fa-2x fa-database" aria-hidden="true"></i>
+                                <div style="display: inline-block; width: 80px; margin-left: 10px;">
+                                    Empty Database
+                                </div>
+                            </div>
+                        </div>
+                        <input type="file" id="file-picker" style="display:none"
+                            accept=".csv,.json,.jsonl,.sql,.db,.sqlite,.sqlite3">
+                    </div>
+                    <div id="disconnect-form" style="display:none">
+                        <div class="connection-info">
+                            <span id="connection-status"></span>
+                            <button type="button" class="btn btn-danger" id="btn-disconnect">
+                                Disconnect
+                                <i class="fa fa-power-off" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Notebook Cells -->
+            <div id="notebook"></div>
+
+            <!-- Add Cell Button -->
+            <div id="add-cell-row" style="display:none">
+                <div class="fake-row" id="btn-add-cell">
+                    <div class="fake-slice">
+                        <div style="margin: -20px 0">+</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bottom-spacer"></div>
+        </div>
+
+        <!-- Help / Reference -->
+        <div class="help-page" id="help-page">
+            <div class="help-tab" id="help-toggle">
+                <i class="fa fa-question-circle"></i> SQLite Reference
+            </div>
+            <div class="help-content" id="help-content" style="display:none">
+                <div class="clippy-wrap">
+                    <div class="clippy">
+                        <section>
+                            <h2>SELECT Statement</h2>
+                            <pre><code>SELECT name, favorite_color FROM students WHERE age &lt; 7</code></pre>
+                            <pre><code>SELECT date, price FROM ethereum_chart ORDER BY date DESC</code></pre>
+                        </section>
+                        <section>
+                            <h2>JOINs</h2>
+                            <pre><code>SELECT OrderID FROM order_table
+INNER JOIN customer_table
+ON order_table.customer_id = customer_table.customer_id</code></pre>
+                        </section>
+                        <section>
+                            <h2>GROUP BY</h2>
+                            <pre><code>SELECT product, COUNT(*) AS sales FROM purchases GROUP BY product</code></pre>
+                            <pre><code>SELECT dept, SUM(salary) FROM employees GROUP BY dept</code></pre>
+                        </section>
+                        <section>
+                            <h2>Temporary Tables</h2>
+                            <pre><code>CREATE TEMP TABLE [IF NOT EXISTS] cohort AS [select statement]</code></pre>
+                        </section>
+                        <section>
+                            <h2>Links</h2>
+                            <ul>
+                                <li><a target="_blank" href="https://sqlite.org/lang.html">SQLite Language Reference</a></li>
+                                <li><a target="_blank" href="http://tutlane.com/tutorial/sqlite/sqlite-group-by-clause">GROUP BY Tutorial</a></li>
+                                <li><a target="_blank" href="http://www.sqlitetutorial.net/sqlite-inner-join/">INNER JOIN Tutorial</a></li>
+                            </ul>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Templates -->
+    <template id="cell-template">
+        <div class="slice-wrap">
+            <div class="slice fresh code">
+                <div class="input-wrap">
+                    <div class="cm-container"></div>
+                    <div class="controls">
+                        <button class="btn-close" title="Remove Cell">
+                            <i class="fa fa-close" aria-hidden="true"></i>
+                        </button>
+                        <button class="btn-clone" title="Clone Cell">
+                            <i class="fa fa-clone" aria-hidden="true"></i>
+                        </button>
+                        <div class="spacer"></div>
+                        <button class="btn-run" title="Run Query (Cmd-Enter)">
+                            <i class="fa fa-play" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="schema-tokens"></div>
+                <div class="error" style="display:none"></div>
+                <div class="output-wrap" style="display:none">
+                    <div class="result-table-wrap">
+                        <table class="result-table">
+                            <thead><tr></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <div class="result-controls">
+                        <button class="btn-export-csv" title="Export CSV">
+                            <i class="fa fa-download" aria-hidden="true"></i> CSV
+                        </button>
+                        <span class="row-count"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- CodeMirror -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/mode/sql/sql.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/addon/hint/show-hint.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/addon/hint/sql-hint.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/addon/edit/matchbrackets.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/addon/edit/closebrackets.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/addon/display/placeholder.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/addon/selection/active-line.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/addon/search/match-highlighter.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/addon/search/searchcursor.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/keymap/sublime.min.js"></script>
+
+    <!-- App JS -->
+    <script src="/js/app.js"></script>
+</body>
+</html>
